@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { compare, dueLessons, empty, isLearned, merge, nextLesson, read, removeTune, review, saveTune, setStep, tunesOf } from '../app/core.js'
+import { check, compare, dueLessons, empty, isLearned, merge, nextLesson, read, removeTune, review, saveTune, setStep, SIZES, sizeFor, tunesOf } from '../app/core.js'
 import { lessons } from '../app/lessons.js'
 
 const line = (...pitches) => pitches.map((p, i) => [i * 500, p])
@@ -64,4 +64,15 @@ test('every file that the app saves for offline use exists', () => {
   const list = [...readFileSync('app/sw.js', 'utf8').match(/FILES = \[(.*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1])
   assert.ok(list.every((f) => existsSync(`app/${f}`)))
   for (const f of readdirSync('app').filter((f) => f.endsWith('.js') && !['sw.js', 'sync.js'].includes(f))) assert.ok(list.includes(f), f)
+})
+test('any size of keyboard', () => {
+  for (const [keys, [low, high]] of Object.entries(SIZES)) assert.equal(high - low + 1, Number(keys))
+  const low = line(28, 31, 60, 64, 103) // Taught on 88 keys.
+  assert.ok(check(low, line(40, 43, 60, 64, 91), SIZES[61]).clean, 'missing keys move by octaves')
+  assert.equal(check(low, line(40, 43, 60, 64, 91), SIZES[88]).clean, false, '88 keys have them all')
+  const tune = line(60, 62, 64, 65, 67)
+  assert.deepEqual([check(tune, line(48, 50, 52, 53, 55)).clean, check(tune, line(48, 50, 52, 53, 55)).octaves], [true, -1])
+  assert.equal(check(tune, line(60, 62, 63, 65, 67)).octaves, 0)
+  assert.equal(check(tune, line(61, 63, 65, 66, 68)).clean, false, 'a half step off is not an octave')
+  assert.equal(sizeFor(60, 61), 61); assert.equal(sizeFor(30, 61), 73); assert.equal(sizeFor(21, 61), 88); assert.equal(sizeFor(5, 61), 61)
 })

@@ -82,6 +82,32 @@ const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B�
 /** Middle C is C4. */
 export const noteName = (pitch) => NAMES[pitch % 12] + (Math.floor(pitch / 12) - 1)
 
+/** The lowest and highest key of each common size, as MIDI numbers. Middle C is 60 on all of them. */
+export const SIZES = { 37: [48, 84], 49: [36, 84], 61: [36, 96], 73: [28, 100], 76: [28, 103], 88: [21, 108] }
+
+/** The smallest size, no smaller than now, that has this key. */
+export const sizeFor = (pitch, size) => Number(Object.keys(SIZES).find((s) => s >= size && SIZES[s][0] <= pitch && pitch <= SIZES[s][1]) ?? size)
+
+/** Moves notes that this keyboard does not have to the nearest octave that it has. */
+export function fit(notes, [low, high]) {
+  const seen = new Set()
+  return notes.map(([ms, pitch]) => {
+    while (pitch < low) pitch += 12
+    while (pitch > high) pitch -= 12
+    return [ms, pitch]
+  }).filter(([ms, pitch]) => !seen.has(`${ms} ${pitch}`) && seen.add(`${ms} ${pitch}`))
+}
+
+/** As compare, for any keyboard: a tune played whole octaves away also counts, and `octaves` says how far. */
+export function check(tune, played, range = SIZES[88]) {
+  const want = fit(tune, range), here = { ...compare(want, played), octaves: 0 }
+  if (here.right * 2 > here.total) return here
+  const moved = [1, -1, 2, -2]
+    .map((octaves) => ({ ...compare(want, played.map(([ms, pitch]) => [ms, pitch - 12 * octaves])), octaves }))
+    .sort((a, b) => b.right - a.right)[0]
+  return moved.right * 2 > moved.total ? moved : here
+}
+
 /** Notes struck almost together are put in order of height, so that a chord reads the same each time. */
 function inOrder(notes, together = 80) {
   const out = []
