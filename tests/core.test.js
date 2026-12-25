@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { check, compare, dueLessons, empty, isLearned, merge, nextLesson, read, removeTune, review, saveTune, setStep, SIZES, sizeFor, tunesOf } from '../app/core.js'
+import { check, chords, compare, deck, hardPart, onBeat, pitchIn, pitchOf, pulse, reached, rhythm, striker, toHear, toRead, dueLessons, empty, isLearned, merge, nextLesson, read, removeTune, review, saveTune, setStep, SIZES, sizeFor, tunesOf } from '../app/core.js'
 import { lessons } from '../app/lessons.js'
 
 const line = (...pitches) => pitches.map((p, i) => [i * 500, p])
@@ -75,4 +75,52 @@ test('any size of keyboard', () => {
   assert.equal(check(tune, line(60, 62, 63, 65, 67)).octaves, 0)
   assert.equal(check(tune, line(61, 63, 65, 66, 68)).clean, false, 'a half step off is not an octave')
   assert.equal(sizeFor(60, 61), 61); assert.equal(sizeFor(30, 61), 73); assert.equal(sizeFor(21, 61), 88); assert.equal(sizeFor(5, 61), 61)
+})
+test('rhythm: any steady speed is fine, a hurried or a held note is not', () => {
+  const tune = [0, 500, 1000, 1500, 2500, 3000, 3500, 4500].map((ms, i) => [ms, 60 + i])
+  const marks = (played) => compare(tune, played).marks
+  assert.deepEqual(rhythm(marks(tune.map(([ms, p], i) => [ms * 1.7 + (i % 2) * 40, p]))), { off: 0, drift: '' })
+  const soon = marks(tune.map(([ms, p], i) => [i >= 4 ? ms - 500 : ms, p]))
+  assert.equal(rhythm(soon).off, 1); assert.equal(soon[4].time, 'soon')
+  const late = marks(tune.map(([ms, p], i) => [i >= 2 ? ms + 700 : ms, p]))
+  assert.equal(rhythm(late).off, 1); assert.equal(late[2].time, 'late')
+  let at = 0
+  const faster = Array.from({ length: 16 }, (_, i) => [i * 500, 60 + (i % 5)])
+  assert.equal(rhythm(compare(faster, faster.map(([, p], i) => [(at += 500 - i * 14), p])).marks).drift, 'faster')
+  assert.equal(rhythm(compare(line(60, 62), line(60, 62)).marks), undefined)
+})
+test('the beat, the hard part and steady taps', () => {
+  assert.deepEqual(onBeat([[0, 60], [30, 64], [1040, 62], [1480, 64]], 1000), [[0, 60], [0, 64], [1000, 62], [1500, 64]])
+  const tune = line(60, 62, 64, 65, 67, 69, 71, 72)
+  assert.equal(hardPart(tune, compare(tune, tune).marks), undefined)
+  assert.deepEqual(hardPart(tune, compare(tune, line(60, 62, 64, 66, 67, 69, 71, 72)).marks).flat().map(([, p]) => p), [62, 64, 65, 67, 69])
+  assert.deepEqual(hardPart(tune, compare(tune, line(60, 62, 64, 65, 67, 69, 71, 72, 74)).marks).flat().map(([, p]) => p), [69, 71, 72])
+  assert.equal(chords([[0, 60], [20, 64], [500, 62]]).length, 2)
+  const taps = (gap, wobble = 0) => Array.from({ length: 12 }, (_, i) => i * gap + (i % 2) * wobble)
+  assert.deepEqual(pulse(taps(1000), 1000), { pace: 'on the beat', even: true })
+  assert.equal(pulse(taps(900), 1000).pace, 'rushing'); assert.equal(pulse(taps(1100), 1000).pace, 'dragging')
+  assert.equal(pulse(taps(1000, 150), 1000).even, false); assert.equal(pulse([0, 1000], 1000), undefined)
+})
+test('what there is to read and hear grows with the lessons', () => {
+  assert.deepEqual(toRead(1).map(pitchOf), [60, 62, 64, 65, 67])
+  assert.deepEqual(toRead(5).slice(5).map(pitchOf), [48, 50, 52, 53, 55])
+  assert.ok(toRead(17).map(pitchOf).includes(66)); assert.ok(toRead(29).map(pitchOf).includes(70))
+  assert.ok(toRead(41, SIZES[37]).every((n) => pitchOf(n) >= 48))
+  assert.deepEqual([toHear(1), toHear(9), toHear(41).at(-1)], [[2, 3], [2, 3, 4, 5], 8])
+  assert.equal(reached(empty(), lessons), 1); assert.equal(reached(setStep(empty(), lessons[8].id, 1), lessons), 9)
+  const cards = deck([1, 2, 3, 4]), first = cards.next()
+  cards.miss(first)
+  const more = [cards.next(), cards.next(), cards.next()]
+  assert.ok(more.includes(first) && more[0] !== first)
+})
+test('the microphone hears single notes, struck again or changed', () => {
+  const rate = 24000
+  const tone = (pitch, loud = 0.2) => Float32Array.from({ length: 2048 }, (_, i) => [1, 0.5, 0.3].reduce((s, a, h) => s + loud * a * Math.sin((2 * Math.PI * 440 * 2 ** ((pitch - 69) / 12) * (h + 1) * i) / rate + h), 0))
+  for (let p = 36; p <= 88; p++) assert.equal(pitchIn(tone(p), rate), p)
+  assert.equal(pitchIn(new Float32Array(2048), rate), undefined)
+  const hear = striker(), got = []
+  let ms = 0
+  const feed = (pitch, times, loud) => { for (let i = 0; i < times; i++) { const n = hear((ms += 25), pitch, loud * 0.97 ** i); if (n) got.push(n[1]) } }
+  feed(60, 20, 1); feed(60, 20, 1); feed(62, 20, 1); feed(70, 2, 1); feed(62, 5, 0.3)
+  assert.deepEqual(got, [60, 60, 62])
 })

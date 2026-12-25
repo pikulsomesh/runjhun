@@ -25,7 +25,7 @@ header a:first-child { font: 600 1.2rem var(--serif); margin-right: auto; }
 #theme svg { width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* The picture shows what a tap changes to. */
 #theme.to-dark .sun, #theme:not(.to-dark) .moon { display: none; }
-header a:last-child { color: var(--muted); }
+header a:not(:first-child) { color: var(--muted); padding-inline: 0.4rem; }
 main { padding-bottom: calc(3rem + env(safe-area-inset-bottom)); outline: none; }
 h1, h2 { font-family: var(--serif); line-height: 1.15; text-wrap: balance; }
 h1 { font-size: clamp(1.8rem, 1.4rem + 2vw, 2.4rem); margin: 0.3rem 0 0.4rem; }
@@ -49,10 +49,31 @@ input[type=text] { font: inherit; width: 100%; min-height: 2.9rem; padding: 0.5r
 .keys .black::after { content: ''; position: absolute; z-index: 1; top: 0; right: -33%; width: 62%; height: 60%; background: var(--ebony); border-radius: 0 0 2px 2px; }
 
 .mine { height: 4.2rem; }
-.mine > i { position: relative; }
-.mine i i { position: absolute; z-index: 1; top: 0; right: -33%; width: 62%; height: 60%; flex: none; background: var(--ebony); border-radius: 0 0 2px 2px; }
+
+.mine { position: relative; }
+.mine > * { flex: 1; position: relative; }
+.mine button { min-height: 0; padding: 0; border: 0; border-radius: 0 0 3px 3px; background: var(--key); touch-action: manipulation; }
+.mine .bk { position: absolute; z-index: 1; top: 0; height: 60%; background: var(--ebony); border-radius: 0 0 2px 2px; }
 .mine .middle::before { content: ''; position: absolute; bottom: 8%; left: 50%; width: min(0.5rem, 70%); aspect-ratio: 1; translate: -50%; border-radius: 50%; background: var(--felt); }
-.mine .lit, .mine i .lit { background: var(--good); }
+.mine .want { background: var(--felt); }
+.mine .want.middle::before { background: var(--on-felt); }
+.mine .lit { background: var(--good); }
+.mine.tap { height: 8.5rem; }
+.paper { max-width: 22rem; background: var(--key); border: 1px solid var(--line); border-radius: 0.6rem; margin: 1rem 0; }
+.paper.yes { border-color: var(--good); }
+.staff { display: block; width: 100%; fill: var(--ink); }
+.yes .staff { fill: var(--good); }
+.staff .line { stroke: var(--muted); stroke-width: 0.9; }
+.beats { display: flex; gap: 0.7rem; margin: 1rem 0; }
+.beats i { width: 1.6rem; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--muted); }
+.beats .on { background: var(--felt); border-color: var(--felt); }
+.click .row { align-items: center; margin: 0.7rem 0; }
+.click strong { min-width: 10.5rem; text-align: center; }
+.click .small { margin: 0; }
+.pad { width: 100%; height: 11rem; font: 600 1.4rem var(--serif); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.plainlist a { grid-template-columns: 1fr; }
+.plainlist.list a > :first-child { color: var(--ink); font-weight: 600; }
+.plainlist small { font-weight: 400; }
 .next { background: var(--key); border: 1px solid var(--line); border-radius: 0.6rem; padding: 1.1rem 1.2rem 0.5rem; margin: 1.4rem 0; }
 .next h2 { margin: 0.1rem 0 0.2rem; font-size: 1.5rem; }
 .list { list-style: none; margin: 0; padding: 0; }
@@ -93,6 +114,8 @@ input[type=text] { font: inherit; width: 100%; min-height: 2.9rem; padding: 0.5r
 @media (orientation: landscape) and (max-height: 30rem) {
   header a { padding: 0.5rem 0; }
   h1 { font-size: 1.6rem; }
+  .mine.tap { height: 6.5rem; }
+  .paper { max-width: 13rem; margin: 0.5rem 0; }
   .keys { height: 3.6rem; margin-top: 0.6rem; }
   .next { margin: 0.8rem 0; padding: 0.8rem 1rem 0.2rem; }
   .next h2 { font-size: 1.25rem; }
