@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Each person can reach only their own record, and it can hold nothing but their progress.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /progress/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      allow get, delete: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}

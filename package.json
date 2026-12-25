@@ -1,0 +1,9 @@
+{
+  "name": "runjhun", "private": true, "version": "0.1.0", "type": "module", "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "dev": "npx --yes http-server@14 app -c-1 -p 8080",
+    "vendor": "esbuild tools/firebase-entry.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=app/vendor/firebase.js"
+  },
+  "devDependencies": { "esbuild": "^0.28.0", "firebase": "^13.5.1" }
+}
