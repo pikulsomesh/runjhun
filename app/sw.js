@@ -1,6 +1,6 @@
 // Fresh from the network when there is one, and from this device when there is not.
 const NAME = 'runjhun'
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'core.js', 'lessons.js', 'midi.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png']
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'core.js', 'lessons.js', 'midi.js', 'ui.js', 'click.js', 'tunes.js', 'practice.js', 'staff.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png']
 self.addEventListener('install', (event) => event.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())))
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', (event) => {
