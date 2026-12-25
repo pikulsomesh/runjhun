@@ -12,13 +12,19 @@
   --good: light-dark(#1c6b4a, #7fd3ab);
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 header, main { max-width: 44rem; margin: 0 auto; padding-inline: max(1.1rem, env(safe-area-inset-left)) max(1.1rem, env(safe-area-inset-right)); }
-header { display: flex; justify-content: space-between; align-items: center; padding-top: env(safe-area-inset-top); }
+header { display: flex; align-items: center; gap: 0.4rem; padding-top: env(safe-area-inset-top); }
 header a { padding: 0.8rem 0; color: var(--ink); text-decoration: none; }
-header a:first-child { font: 600 1.2rem var(--serif); }
+header a:first-child { font: 600 1.2rem var(--serif); margin-right: auto; }
+#theme { border: 0; background: none; padding: 0; width: 2.9rem; color: var(--muted); }
+#theme svg { width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* The picture shows what a tap changes to. */
+#theme.to-dark .sun, #theme:not(.to-dark) .moon { display: none; }
 header a:last-child { color: var(--muted); }
 main { padding-bottom: calc(3rem + env(safe-area-inset-bottom)); outline: none; }
 h1, h2 { font-family: var(--serif); line-height: 1.15; text-wrap: balance; }
@@ -32,6 +38,7 @@ button, .button { font: inherit; min-height: 2.9rem; padding: 0.55rem 1.1rem; bo
 button:disabled { opacity: 0.5; cursor: default; }
 .plain { border-color: transparent; background: none; color: var(--felt); padding-inline: 0.5rem; }
 :focus-visible { outline: 3px solid var(--felt); outline-offset: 2px; }
+main:focus-visible { outline: none; }
 .row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.9rem 0; }
 input[type=text] { font: inherit; width: 100%; min-height: 2.9rem; padding: 0.5rem 0.8rem; border: 1px solid var(--muted); border-radius: 0.4rem; background: var(--key); color: var(--ink); }
 
@@ -63,4 +70,25 @@ input[type=text] { font: inherit; width: 100%; min-height: 2.9rem; padding: 0.5r
 .marks li { padding: 0.2rem 0.5rem; border-radius: 0.3rem; border: 1px solid var(--line); background: var(--key); }
 .marks .off { border-color: var(--felt); color: var(--felt); font-weight: 600; }
 [role=status] { min-height: 1.5rem; }
+.choice button { flex: 1; }
+.choice [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 @media (min-width: 40rem) { .keys { height: 6.5rem; } }
+
+/* Sideways, on a phone, a tablet or a computer: what to do now on the left, the rest on the right. */
+@media (orientation: landscape) and (min-width: 40rem) {
+  header, main { max-width: 74rem; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(1.5rem, 4vw, 4rem); align-items: start; }
+  .split > * > h2:first-child { margin-top: 0.6rem; }
+}
+/* The left side stays in sight where there is room for all of it. */
+@media (orientation: landscape) and (min-width: 40rem) and (min-height: 38rem) {
+  .home .now { position: sticky; top: 1rem; }
+}
+/* A phone on its side is not tall. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  header a { padding: 0.5rem 0; }
+  h1 { font-size: 1.6rem; }
+  .keys { height: 3.6rem; margin-top: 0.6rem; }
+  .next { margin: 0.8rem 0; padding: 0.8rem 1rem 0.2rem; }
+  .next h2 { font-size: 1.25rem; }
+}
