@@ -4,7 +4,7 @@ A free web app for working through Alfred's Basic Adult All-in-One Course, Book 
 
 - **41 lessons** by book page, each linked to Dr. Maria Pisarenko's free video on YouTube.
 - **Four steps** for each lesson: watch, hands alone, together, straight through. Learned lessons come back after 1, 3, 7, 14 and 30 days.
-- **Check my notes:** teach the app a piece by playing it once correctly over USB, then play it again and see which notes were wrong. Needs Chrome or Edge on Android or a computer. Safari cannot read a keyboard.
+- **Check my notes:** teach the app a piece by playing it once correctly over USB, then play it again and see which notes were wrong. Works with keyboards from 37 to 88 keys: set yours in Settings, and notes that it lacks are checked in the nearest octave. Needs Chrome or Edge on Android or a computer. Safari cannot read a keyboard.
 
 Light and dark mode follow the device or your own choice, and the layout suits a device held upright or sideways.
 

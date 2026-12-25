@@ -1,4 +1,4 @@
-import { compare, dueLessons, empty, isLearned, merge, nextLesson, noteName, read, removeTune, review, saveTune, setStep, STEPS, today, tunesOf } from './core.js'
+import { check, dueLessons, empty, isLearned, merge, nextLesson, noteName, read, removeTune, review, saveTune, setStep, SIZES, sizeFor, STEPS, today, tunesOf } from './core.js'
 import { firebaseConfig } from './config.js'
 import { lessons } from './lessons.js'
 import { canListen, connect, connected, hear, onChange, onNote } from './midi.js'
@@ -34,6 +34,15 @@ function drawTheme() {
 }
 themeButton.addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'))
 night.addEventListener('change', drawTheme)
+
+// The size of the keyboard in front of this device. It does not sync, because each device may have another.
+const SIZE = 'runjhun-keys'
+let size = 61
+try { size = SIZES[localStorage.getItem(SIZE)] ? Number(localStorage.getItem(SIZE)) : 61 } catch { /* stays 61 */ }
+function setSize(keys) {
+  size = Number(keys)
+  try { localStorage.setItem(SIZE, String(size)) } catch { /* holds until the app is closed */ }
+}
 
 /** Builds an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...children) {
@@ -106,15 +115,38 @@ function lessonPage(lesson) {
   )
 }
 
+/** A picture of the keyboard in use, with middle C marked. A struck key lights up. */
+function keyboard() {
+  const [low, high] = SIZES[size], isBlack = (pitch) => [1, 3, 6, 8, 10].includes(pitch % 12), keys = new Map()
+  for (let pitch = low; pitch <= high; pitch++) {
+    const key = el('i' + (pitch === 60 ? '.middle' : ''))
+    keys.set(pitch, key)
+    if (isBlack(pitch)) keys.get(pitch - 1).append(key)
+  }
+  const node = el('div.keys.mine', { role: 'img', 'aria-label': `Your ${size} keys, with middle C marked` }, [...keys].filter(([p]) => !isBlack(p)).map(([, key]) => key))
+  node.strike = (pitch) => {
+    const key = keys.get(pitch)
+    if (!key) return
+    key.classList.add('lit')
+    clearTimeout(key.timer)
+    key.timer = setTimeout(() => key.classList.remove('lit'), 350)
+  }
+  return node
+}
+
 function tunes(lesson) {
   const box = el('div')
-  let stopSound
-  cleanup.push(() => stopSound?.())
+  let stopSound, stopKeys
+  cleanup.push(() => stopSound?.(), () => stopKeys?.())
   const draw = (message = '') => {
     busy = false
     const saved = tunesOf(state, lesson.id), ready = connected().length > 0
     const name = el('input', { type: 'text', id: 'tune-name', maxlength: '80', placeholder: 'Name of the piece' })
+    const mine = keyboard()
+    stopKeys?.()
+    stopKeys = onNote((_, pitch) => { if (sizeFor(pitch, size) !== size) { setSize(sizeFor(pitch, size)); draw() } else mine.strike(pitch) })
     box.replaceChildren(
+      mine, el('p.muted', {}, `Your ${size} keys. The marked one is middle C. `, el('a', { href: '#/settings' }, 'Change size')),
       el('p', { role: 'status' }, message || (ready ? `Listening to ${connected().join(', ')}.` : '')),
       ...(!canListen ? [el('p.muted', {}, 'This browser cannot read a keyboard. Use Chrome on Android or a computer to teach and check a tune. Saved tunes can be heard here.')] : []),
       ...(canListen && !ready ? [el('p', {}, 'Connect your keyboard with a USB data cable and turn it on.'),
@@ -142,9 +174,14 @@ function tunes(lesson) {
   /** Listens until Done. What was played is forgotten once it has been compared. */
   const listen = (tune, title) => {
     busy = true
-    let notes = []
+    stopKeys?.()
+    let notes = [], mine = keyboard()
     const live = el('p.live', { 'aria-hidden': 'true' }, 'Play when you are ready')
-    const stop = onNote((ms, pitch) => { notes.push([ms, pitch]); live.textContent = notes.slice(-6).map((n) => noteName(n[1])).join('  '); done.disabled = false })
+    const stop = onNote((ms, pitch) => {
+      notes.push([ms, pitch])
+      if (sizeFor(pitch, size) !== size) { setSize(sizeFor(pitch, size)); const wider = keyboard(); mine.replaceWith(wider); mine = wider }
+      mine.strike(pitch)
+      live.textContent = notes.slice(-6).map((n) => noteName(n[1])).join('  '); done.disabled = false })
     cleanup.push(stop)
     const finish = () => {
       stop()
@@ -153,24 +190,25 @@ function tunes(lesson) {
         save(saveTune(state, crypto.randomUUID(), { name: title, lesson: lesson.id, notes: notes.map(([ms, pitch]) => [Math.round(ms - start), pitch]) }))
         return draw(`Saved “${title}” with ${notes.length} notes.`)
       }
-      result(tune, compare(tune.notes, notes))
+      result(tune, check(tune.notes, notes, SIZES[size]))
       notes = []
     }
     const done = button('Done', finish, '.main')
     done.disabled = true
-    box.replaceChildren(el('strong', {}, tune?.name ?? title), live, el('div.row', {}, done, button('Cancel', () => { stop(); draw() })))
+    box.replaceChildren(el('strong', {}, tune?.name ?? title), mine, live, el('div.row', {}, done, button('Cancel', () => { stop(); draw() })))
     done.focus()
   }
-  const result = (tune, { marks, right, total, clean }) => {
+  const result = (tune, { marks, right, total, clean, octaves }) => {
     const words = {
       right: (m) => [noteName(m.want), ''], missed: (m) => [`${noteName(m.want)} missed`, '.off'],
       wrong: (m) => [`${noteName(m.got)} instead of ${noteName(m.want)}`, '.off'], extra: (m) => [`extra ${noteName(m.got)}`, '.off'],
     }
-    box.replaceChildren(el('strong', {}, tune.name),
+    box.replaceChildren(...[el('strong', {}, tune.name),
       el('p.live', { role: 'status' }, clean ? 'Every note right' : `${right} of ${total} notes right`),
+      octaves !== 0 && el('p', {}, `You played it ${Math.abs(octaves) === 1 ? 'one octave' : 'two octaves'} ${octaves > 0 ? 'higher' : 'lower'} than it was taught. That is counted as right.`),
       el('ol.marks', {}, marks.map((mark) => { const [text, kind] = words[mark.is](mark); return el('li' + kind, {}, text) })),
       el('p.muted', {}, 'Notes only. Speed and rhythm are not checked.'),
-      el('div.row', {}, button('Again', () => listen(tune), '.main'), button('Close', () => draw())))
+      el('div.row', {}, button('Again', () => listen(tune), '.main'), button('Close', () => draw()))].filter(Boolean))
   }
   cleanup.push(onChange(() => { if (!busy) draw() }))
   draw()
@@ -203,6 +241,11 @@ function settings(message = '') {
   paint(el('h1', {}, 'Settings'), el('p', { role: 'status' }, message),
     el('h2', {}, 'Colors'), el('div.row.choice', {}, [['auto', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']].map(([id, text]) =>
       el('button', { type: 'button', 'data-choice': id, onclick: () => setTheme(id) }, text))),
+    el('h2', {}, 'Your keyboard'), el('p', {}, 'How many keys it has. Notes that a smaller one lacks are checked in the nearest octave.'),
+      el('div.row.choice', {}, Object.keys(SIZES).map((keys) => el('button', { type: 'button', 'aria-pressed': String(Number(keys) === size), onclick: ({ target }) => {
+        setSize(keys)
+        for (const b of target.parentNode.children) b.setAttribute('aria-pressed', String(b === target))
+      } }, keys))),
     el('h2', {}, 'Sync'), sync,
     el('h2', {}, 'Move with a file'), el('p', {}, 'Save your progress and open it on another device. The newest of each lesson is kept.'),
     el('div.row', {}, button('Save a file', () => {
