@@ -16,6 +16,25 @@ addEventListener('storage', (event) => {
   try { state = event.newValue ? read(event.newValue) : empty(); if (!busy) show() } catch { /* keeps what is here */ }
 })
 
+// The colours belong to the device, so they are not part of what syncs.
+const THEME = 'runjhun-theme', night = matchMedia('(prefers-color-scheme: dark)'), themeButton = document.getElementById('theme')
+const theme = () => document.documentElement.dataset.theme || 'auto'
+const isDark = () => theme() === 'dark' || (theme() === 'auto' && night.matches)
+function setTheme(choice) {
+  document.documentElement.dataset.theme = choice
+  try { localStorage.setItem(THEME, choice) } catch { /* holds until the app is closed */ }
+  drawTheme()
+}
+function drawTheme() {
+  themeButton.classList.toggle('to-dark', !isDark())
+  themeButton.setAttribute('aria-label', isDark() ? 'Use light mode' : 'Use dark mode')
+  themeButton.title = themeButton.getAttribute('aria-label')
+  document.querySelector('meta[name=theme-color]').content = isDark() ? '#14171a' : '#f3f4f1'
+  for (const b of main.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', String(b.dataset.choice === theme()))
+}
+themeButton.addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'))
+night.addEventListener('change', drawTheme)
+
 /** Builds an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...children) {
   const [name, ...classes] = tag.split('.')
@@ -53,14 +72,14 @@ function home() {
     const days = state.lessons[id].due - today()
     return days <= 0 ? el('span.state.due', {}, 'Play again') : el('span.state', {}, 'Learned')
   }
-  paint(
+  paint(el('div.split.home', {}, el('div.now', {},
     el('h1', {}, learned ? `${learned} of ${lessons.length} lessons learned` : 'Your first lesson is ready'),
     el('div.keys', { 'aria-hidden': 'true' }, lessons.map(({ id }, i) =>
       el('i' + (isLearned(state, id) ? '.down' : '') + ([0, 1, 3, 4, 5].includes(i % 7) && i < lessons.length - 1 ? '.black' : '')))),
     card || el('section.next', {}, el('h2', {}, 'You have finished the book'), el('p', {}, 'Lessons come back here when it is time to play them again.')),
-    el('h2', {}, 'All lessons'),
+    ), el('div', {}, el('h2', {}, 'All lessons'),
     el('ol.list', {}, lessons.map((lesson) => el('li', {}, el('a', { href: `#/lesson/${lesson.number}` },
-      el('span', {}, String(lesson.number)), el('span', {}, lesson.title, el('small', {}, `Pages ${lesson.pages}`)), label(lesson))))),
+      el('span', {}, String(lesson.number)), el('span', {}, lesson.title, el('small', {}, `Pages ${lesson.pages}`)), label(lesson))))))),
   )
 }
 
@@ -70,7 +89,7 @@ function lessonPage(lesson) {
   const isDue = learned && state.lessons[id].due <= today()
   const rate = (how) => () => { save(review(state, id, how)); location.hash = '#/' }
   const days = learned ? state.lessons[id].due - today() : 0
-  paint(
+  paint(el('div.split', {}, el('div', {},
     el('p.muted', {}, `Lesson ${lesson.number}, book pages ${lesson.pages}`),
     el('h1', {}, lesson.title),
     el('div.row', {}, el('a.button' + (step ? '' : '.main'), { href: lesson.url, target: '_blank', rel: 'noopener' }, `Watch on YouTube (${lesson.minutes} min)`)),
@@ -81,9 +100,9 @@ function lessonPage(lesson) {
       type: 'button', 'aria-pressed': String(i < step),
       onclick: () => { save(setStep(state, id, i < step ? i : i + 1)); show(false); main.querySelectorAll('.steps button')[i]?.focus() },
     }, el('span.tick', { 'aria-hidden': 'true' }, i < step ? '✓' : ''), el('span', {}, name, el('br'), el('small', {}, what)))))),
-    el('h2', {}, 'Check my notes'), tunes(lesson),
+    ), el('div', {}, el('h2', {}, 'Check my notes'), tunes(lesson),
     el('div.row', {}, lesson.number > 1 && el('a.button', { href: `#/lesson/${lesson.number - 1}` }, 'Previous'),
-      lesson.number < lessons.length && el('a.button', { href: `#/lesson/${lesson.number + 1}` }, 'Next')),
+      lesson.number < lessons.length && el('a.button', { href: `#/lesson/${lesson.number + 1}` }, 'Next')))),
   )
 }
 
@@ -182,6 +201,8 @@ function settings(message = '') {
     try { save(merge(state, read(await file.files[0].text()))); settings('Progress from the file was added.') } catch { settings('That file is not from Runjhun. Nothing was changed.') }
   } })
   paint(el('h1', {}, 'Settings'), el('p', { role: 'status' }, message),
+    el('h2', {}, 'Colors'), el('div.row.choice', {}, [['auto', 'Same as device'], ['light', 'Light'], ['dark', 'Dark']].map(([id, text]) =>
+      el('button', { type: 'button', 'data-choice': id, onclick: () => setTheme(id) }, text))),
     el('h2', {}, 'Sync'), sync,
     el('h2', {}, 'Move with a file'), el('p', {}, 'Save your progress and open it on another device. The newest of each lesson is kept.'),
     el('div.row', {}, button('Save a file', () => {
@@ -196,6 +217,7 @@ function settings(message = '') {
     })),
     el('p.muted', {}, 'For use beside your own copy of Alfred’s Basic Adult All-in-One Course, Book 1. Not connected with the publisher or the video teacher.'),
   )
+  drawTheme()
 }
 
 function show(top = true) {
@@ -214,5 +236,6 @@ addEventListener('hashchange', () => { show(); main.focus({ preventScroll: true 
 // The day may have changed while the app was in the background.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy && !main.contains(document.activeElement) && !location.hash.includes('settings')) show(false) })
 show()
+drawTheme()
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})

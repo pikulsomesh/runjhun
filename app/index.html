@@ -5,15 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Runjhun</title>
 <meta name="description" content="Work through a beginner piano book one lesson at a time.">
-<meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4f1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<script>
+// Before anything is drawn, so that the page never flashes in the other colours.
+try { document.documentElement.dataset.theme = localStorage.getItem('runjhun-theme') || 'auto' } catch {}
+</script>
 </head>
 <body>
-<header><a href="#/">Runjhun</a><a href="#/settings">Settings</a></header>
+<header><a href="#/">Runjhun</a><button type="button" id="theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="sun" cx="12" cy="12" r="4.5"/><path class="sun" d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button><a href="#/settings">Settings</a></header>
 <main id="main" tabindex="-1"></main>
 <script type="module" src="app.js"></script>
 </body>

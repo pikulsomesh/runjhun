@@ -6,6 +6,8 @@ A free web app for working through Alfred's Basic Adult All-in-One Course, Book 
 - **Four steps** for each lesson: watch, hands alone, together, straight through. Learned lessons come back after 1, 3, 7, 14 and 30 days.
 - **Check my notes:** teach the app a piece by playing it once correctly over USB, then play it again and see which notes were wrong. Needs Chrome or Edge on Android or a computer. Safari cannot read a keyboard.
 
+Light and dark mode follow the device or your own choice, and the layout suits a device held upright or sideways.
+
 ## Where data is kept
 
 On the device. There is no practice history: only the step of each lesson, the day it comes back, the notes of the tunes you taught, and the time each last changed. What you play in a check is never saved. Sync is optional and happens only when you tap **Sync now**.
@@ -15,12 +17,11 @@ On the device. There is no practice history: only the step of each lesson, the d
 1. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
 2. Push to `main`. The workflow tests the app and publishes it.
 
-## Switch on sync (optional, free plan)
+## Sync
 
-1. Create a project in the [Firebase console](https://console.firebase.google.com). Use a new one, because rules belong to a whole project.
-2. **Authentication:** turn on Google sign-in. Under **Settings > Authorized domains**, add your `github.io` address.
-3. **Firestore Database:** create one in production mode, open **Rules**, replace everything with [`firestore.rules`](firestore.rules) and publish.
-4. **Project settings > Your apps:** add a web app and copy its configuration into [`app/config.js`](app/config.js). It is public by design.
+Sync uses the free plan of the Firebase project `runjhun-570d3`: Google sign-in and one Firestore record per person. [`firestore.rules`](firestore.rules) lets each person reach only their own record. Merging a change to that file does not publish it: paste it into **Firestore > Rules** in the Firebase console.
+
+To run your own copy, create a project, turn on Google sign-in, add your address under **Authentication > Settings > Authorized domains**, publish the rules, and put your web app's configuration in [`app/config.js`](app/config.js).
 
 ## Work on it
 
